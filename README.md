@@ -21,7 +21,7 @@ A free game that teaches beginners Mandarin the way a child learns it: sounds fi
 
 ## Sound and speaking
 
-- **Hearing:** the game uses your device's own Mandarin voice. If none is installed, or it stays silent, it falls back to an online voice. Tap **Test sound** on the home page to see which one is used and how to install a voice.
+- **Hearing:** every phrase, word and character in the game has a real recorded human voice in the `audio/` folder, so sound works on any device with no setup (keep the `audio` folder next to `index.html`). Anything not recorded falls back to your device's Mandarin voice, then an online voice. Tap **Test sound** on the home page to check.
 - **Speaking score:** uses the browser's speech recognition (Chrome, Edge, Safari). The browser sends your voice to its vendor's service to turn it into text, so it needs internet and microphone permission. Nothing is stored by this game.
 - **Record & compare** works in any browser that can record. You hear yourself, then the model voice.
 
@@ -31,11 +31,13 @@ Sources are in `src/`. After any change, run `python3 build.py` to rebuild the s
 
 - Phrases: `src/js/phrases.js` and `src/js/phrases2.js`
 - Conversations and words to avoid: `src/js/phrases2.js`
+- Recorded voices: `node tools/list_texts.js > texts.json`, then `python3 tools/build_audio.py texts.json <path to hugolpz/audio-cmn>`
 - Handwriting data for the characters in the phrases: `node tools/build_hanzi.js <path to hanzi-writer-data/data>` regenerates `src/js/hanzi-data.js`
 
 ## Credits and licences
 
 - Game code: MIT (`LICENSE`).
 - Stroke outlines and order: [Make Me a Hanzi](https://github.com/skishore/makemeahanzi) via [hanzi-writer-data](https://github.com/chanind/hanzi-writer-data), under the Arphic Public License (`licenses/ARPHICPL.TXT`).
+- Recorded voices in `audio/`: made from [hugolpz/audio-cmn](https://github.com/hugolpz/audio-cmn), recordings by Chen Wang and Yue Tan (Shtooka / SWAC project), licence [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The clips were trimmed, joined into phrases, volume-levelled and re-encoded. The files in `audio/` are shared under the same licence.
 
 Pinyin hints compare Mandarin sounds with English ones, which is approximate. A native speaker or teacher is the best guide for tones.

@@ -44,7 +44,7 @@
    * 1) the device's own Mandarin voice (works offline once a voice is installed)
    * 2) if there is none, or it stays silent, an online voice as a backup
    */
-  var synthOK = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+  var synthOK = !!window.speechSynthesis && 'SpeechSynthesisUtterance' in window;
   var soundInfo = { path: 'none', voice: '' };
   var currentAudio = null, speakId = 0;
 
@@ -88,11 +88,31 @@
       } catch (e) { reject(e); }
     });
   }
+  function playRecorded(text, rate) {
+    return new Promise(function (resolve, reject) {
+      var file = MD.AUDIO && MD.AUDIO[text.replace(/[，。？！、…\s]/g, '')];
+      if (!file) { return reject(new Error('no recording')); }
+      try {
+        var a = new Audio('audio/' + file);
+        a.playbackRate = rate < 0.55 ? 0.7 : (rate < 0.8 ? 0.85 : 1);
+        currentAudio = a;
+        a.onended = function () { resolve(); };
+        a.onerror = function () { reject(new Error('recording failed to load')); };
+        var p = a.play();
+        if (p && p.catch) { p.catch(reject); }
+      } catch (e) { reject(e); }
+    });
+  }
   function speak(text, rate) {
     rate = rate || 0.7;
     var id = ++speakId;
     try { if (synthOK) { window.speechSynthesis.cancel(); } } catch (e) { /* ignore */ }
     try { if (currentAudio) { currentAudio.pause(); currentAudio = null; } } catch (e2) { /* ignore */ }
+    var rec = playRecorded(text, rate).then(function () { soundInfo = { path: 'recorded', voice: 'recorded voice' }; return true; }, function () { return false; });
+    return rec.then(function (ok) { if (ok || id !== speakId) { return; } return speakFallback(text, rate, id); });
+  }
+  function speakFallback(text, rate, id) {
+    try { if (currentAudio) { currentAudio.pause(); currentAudio = null; } } catch (e5) { /* ignore */ }
     return new Promise(function (resolve) {
       function online(why) {
         playOnline(text, rate).then(function () { soundInfo = { path: 'online', voice: 'online voice' }; resolve(); }, function () {
@@ -131,7 +151,8 @@
 
   function soundReport() {
     var haveMic = MD.Speech.supported();
-    var line = soundInfo.path === 'device' ? '✅ Sound works. Using your device voice: ' + soundInfo.voice + '.'
+    var line = soundInfo.path === 'recorded' ? '✅ Sound works. Using the recorded voices that come with the game.'
+      : soundInfo.path === 'device' ? '✅ Sound works. Using your device voice: ' + soundInfo.voice + '.'
       : soundInfo.path === 'online' ? '✅ Sound works through an online voice (your device has no Mandarin voice installed).'
       : '⚠️ I could not make any sound.';
     var help = soundInfo.path === 'none'
@@ -1133,7 +1154,7 @@
       case 'rec': recAct(el); break;
       case 'soundtest':
         document.getElementById('soundStatus').innerHTML = '<p class="sayMsg listening">🔊 Listen… I will say 你好 (hello).</p>';
-        speak('你好，欢迎来到小龙学中文', 0.7).then(function () { var st = document.getElementById('soundStatus'); if (st) { st.innerHTML = soundReport(); } });
+        speak('你好', 0.7).then(function () { var st = document.getElementById('soundStatus'); if (st) { st.innerHTML = soundReport(); } });
         break;
       case 'say': viewSay(true); break;
       case 'saygot': S.say.got[S.say.i] = true; var gm = document.getElementById('gotMark'); if (gm) { gm.textContent = '✓ Got it!'; } break;
